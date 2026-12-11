@@ -287,6 +287,14 @@ struct PostgresColumnIndex {
         }
     }
 
+    @inline(__always)
+    func column(named name: String, hint: Int) -> Int? {
+        if hint >= 0 && hint < columns.count && columns[hint].name == name {
+            return hint
+        }
+        return self[name]
+    }
+
     subscript(_ name: String) -> Int? {
         if let table { return table[name] }
         var i = 0

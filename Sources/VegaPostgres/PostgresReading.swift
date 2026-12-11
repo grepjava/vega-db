@@ -30,8 +30,17 @@ public struct PostgresRowReader {
     /// Whether the result carries that column at all.
     public func has(_ name: String) -> Bool { index[name] != nil }
 
+    @inline(__always)
     private func cell(_ name: String) throws -> PostgresCell {
         guard let column = index[name] else {
+            throw PostgresDecodingError.missingColumn(name)
+        }
+        return PostgresCell(rows: rows, row: row, column: column)
+    }
+
+    @inline(__always)
+    private func cell(_ name: String, at position: Int) throws -> PostgresCell {
+        guard let column = index.column(named: name, hint: position) else {
             throw PostgresDecodingError.missingColumn(name)
         }
         return PostgresCell(rows: rows, row: row, column: column)
@@ -41,8 +50,16 @@ public struct PostgresRowReader {
     /// a column the result does not have, or one holding NULL. That is what
     /// `decodeIfPresent` does for an optional property, and an optional
     /// member must keep meaning the same thing.
+    @inline(__always)
     private func present(_ name: String) -> PostgresCell? {
         guard let column = index[name] else { return nil }
+        let cell = PostgresCell(rows: rows, row: row, column: column)
+        return cell.decodeNil() ? nil : cell
+    }
+
+    @inline(__always)
+    private func present(_ name: String, at position: Int) -> PostgresCell? {
+        guard let column = index.column(named: name, hint: position) else { return nil }
         let cell = PostgresCell(rows: rows, row: row, column: column)
         return cell.decodeNil() ? nil : cell
     }
@@ -92,6 +109,43 @@ extension PostgresRowReader {
 
     public func optional<T: Decodable>(_ type: T.Type, _ name: String) throws -> T? {
         try present(name)?.decode(type)
+    }
+
+    // Positional-hint fast paths: O(1) when the query column order matches the struct.
+    public func value(_ type: Bool.Type, _ name: String, at position: Int) throws -> Bool { try cell(name, at: position).decode(type) }
+    public func value(_ type: String.Type, _ name: String, at position: Int) throws -> String { try cell(name, at: position).decode(type) }
+    public func value(_ type: Double.Type, _ name: String, at position: Int) throws -> Double { try cell(name, at: position).decode(type) }
+    public func value(_ type: Float.Type, _ name: String, at position: Int) throws -> Float { try cell(name, at: position).decode(type) }
+    public func value(_ type: Int.Type, _ name: String, at position: Int) throws -> Int { try cell(name, at: position).decode(type) }
+    public func value(_ type: Int8.Type, _ name: String, at position: Int) throws -> Int8 { try cell(name, at: position).decode(type) }
+    public func value(_ type: Int16.Type, _ name: String, at position: Int) throws -> Int16 { try cell(name, at: position).decode(type) }
+    public func value(_ type: Int32.Type, _ name: String, at position: Int) throws -> Int32 { try cell(name, at: position).decode(type) }
+    public func value(_ type: Int64.Type, _ name: String, at position: Int) throws -> Int64 { try cell(name, at: position).decode(type) }
+    public func value(_ type: UInt.Type, _ name: String, at position: Int) throws -> UInt { try cell(name, at: position).decode(type) }
+    public func value(_ type: UInt8.Type, _ name: String, at position: Int) throws -> UInt8 { try cell(name, at: position).decode(type) }
+    public func value(_ type: UInt16.Type, _ name: String, at position: Int) throws -> UInt16 { try cell(name, at: position).decode(type) }
+    public func value(_ type: UInt32.Type, _ name: String, at position: Int) throws -> UInt32 { try cell(name, at: position).decode(type) }
+    public func value(_ type: UInt64.Type, _ name: String, at position: Int) throws -> UInt64 { try cell(name, at: position).decode(type) }
+    public func value<T: Decodable>(_ type: T.Type, _ name: String, at position: Int) throws -> T {
+        try cell(name, at: position).decode(type)
+    }
+
+    public func optional(_ type: Bool.Type, _ name: String, at position: Int) throws -> Bool? { try present(name, at: position)?.decode(type) }
+    public func optional(_ type: String.Type, _ name: String, at position: Int) throws -> String? { try present(name, at: position)?.decode(type) }
+    public func optional(_ type: Double.Type, _ name: String, at position: Int) throws -> Double? { try present(name, at: position)?.decode(type) }
+    public func optional(_ type: Float.Type, _ name: String, at position: Int) throws -> Float? { try present(name, at: position)?.decode(type) }
+    public func optional(_ type: Int.Type, _ name: String, at position: Int) throws -> Int? { try present(name, at: position)?.decode(type) }
+    public func optional(_ type: Int8.Type, _ name: String, at position: Int) throws -> Int8? { try present(name, at: position)?.decode(type) }
+    public func optional(_ type: Int16.Type, _ name: String, at position: Int) throws -> Int16? { try present(name, at: position)?.decode(type) }
+    public func optional(_ type: Int32.Type, _ name: String, at position: Int) throws -> Int32? { try present(name, at: position)?.decode(type) }
+    public func optional(_ type: Int64.Type, _ name: String, at position: Int) throws -> Int64? { try present(name, at: position)?.decode(type) }
+    public func optional(_ type: UInt.Type, _ name: String, at position: Int) throws -> UInt? { try present(name, at: position)?.decode(type) }
+    public func optional(_ type: UInt8.Type, _ name: String, at position: Int) throws -> UInt8? { try present(name, at: position)?.decode(type) }
+    public func optional(_ type: UInt16.Type, _ name: String, at position: Int) throws -> UInt16? { try present(name, at: position)?.decode(type) }
+    public func optional(_ type: UInt32.Type, _ name: String, at position: Int) throws -> UInt32? { try present(name, at: position)?.decode(type) }
+    public func optional(_ type: UInt64.Type, _ name: String, at position: Int) throws -> UInt64? { try present(name, at: position)?.decode(type) }
+    public func optional<T: Decodable>(_ type: T.Type, _ name: String, at position: Int) throws -> T? {
+        try present(name, at: position)?.decode(type)
     }
 }
 
