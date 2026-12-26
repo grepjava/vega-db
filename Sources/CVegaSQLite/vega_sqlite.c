@@ -22,6 +22,7 @@ static void *symbol(library h, const char *name) { return dlsym(h, name); }
 #define TRANSIENT ((void (*)(void *))-1)
 
 static struct {
+    int (*initialize)(void);
     int (*libversion_number)(void);
     int (*threadsafe)(void);
     int (*open_v2)(const char *, vsq_db **, int, const char *);
@@ -86,6 +87,7 @@ static void load(void) {
         lib.field = symbol(h, name); \
         if (!lib.field) complete = 0; \
     } while (0)
+    REQUIRE(initialize, "sqlite3_initialize");
     REQUIRE(libversion_number, "sqlite3_libversion_number");
     REQUIRE(threadsafe, "sqlite3_threadsafe");
     REQUIRE(open_v2, "sqlite3_open_v2");
@@ -129,7 +131,11 @@ static void load(void) {
      * own global state, and connections on different threads would corrupt
      * it. Each connection is used from one thread at a time, which
      * "multi-thread" mode (threadsafe 2) and "serialized" (1) both allow. */
-    if (complete && lib.threadsafe() != 0) loaded = 1;
+    if (!complete || lib.threadsafe() == 0) return;
+
+    /* A library built with SQLITE_OMIT_AUTOINIT does not do this itself at the
+     * first open, and calls through null pointers without it. */
+    if (lib.initialize() == VSQ_OK) loaded = 1;
 }
 
 #if defined(_WIN32)
