@@ -64,7 +64,7 @@ vega-db takes [Vega](https://github.com/grepjava/vega) 1.0 from GitHub. To build
 In an application:
 
 ```swift
-.package(url: "https://github.com/grepjava/vega-db.git", .upToNextMinor(from: "0.3.2")),
+.package(url: "https://github.com/grepjava/vega-db.git", .upToNextMinor(from: "0.3.3")),
 ```
 
 ## Integration tests
