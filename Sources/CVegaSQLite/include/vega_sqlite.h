@@ -1,7 +1,8 @@
 /*
  * SQLite, loaded at run time.
  *
- * The system's libsqlite3 -- winsqlite3.dll on Windows -- is loaded the
+ * The system's libsqlite3 -- on Windows the application's own sqlite3.dll, or
+ * else the system's winsqlite3.dll, never one found on PATH -- is loaded the
  * first time it is asked for, so building needs no SQLite headers and a
  * program that never opens a database never loads the library. Each vsq_
  * function calls the

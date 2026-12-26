@@ -8,7 +8,12 @@
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 typedef HMODULE library;
-static library open_library(const char *name) { return LoadLibraryA(name); }
+/* From the application's directory, the system's and any the application
+ * added with AddDllDirectory. Never from PATH or the current directory: other
+ * programs put a sqlite3.dll of their own there, built as they need it. */
+static library open_library(const char *name) {
+    return LoadLibraryExA(name, NULL, LOAD_LIBRARY_SEARCH_DEFAULT_DIRS);
+}
 static void *symbol(library h, const char *name) { return (void *)GetProcAddress(h, name); }
 #else
 #include <dlfcn.h>
